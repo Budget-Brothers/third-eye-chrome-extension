@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Finance Bro",
+  "version": "0.1.0",
+  "description": "First iteration of Finance Bro, a budget helper app",
+
+  "action": {
+    "default_popup": "src/popup/popup.html"
+  },
+
+  "background": {
+    "service_worker": "src/background/service-worker.js",
+    "type": "module"
+  },
+
+  "content_scripts": [
+    {
+      "matches": ["https://*.amazon.com/*"],
+      "js": ["src/content/content.js"]
+    }
+  ],
+
+  "permissions": ["storage"]
+}
