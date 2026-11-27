@@ -2,7 +2,7 @@
 
 const RULES = [
   ['Groceries', /grocery|groceries|snack|coffee|cereal|pantry|beverage|instacart|whole foods|safeway|trader joe/i],
-  ['Electronics', /laptop|phone|headphone|earbud|tv\b|television|monitor|tablet|camera|console|gpu|ssd|charger|electronics|best ?buy|computer/i],
+  ['Electronics', /laptop|phone|headphone|earbud|tv\b|television|monitor|tablet|camera|console|gpu|ssd|charger|electronics|computer/i],
   ['Clothing', /shirt|pants|jeans|dress|shoe|sneaker|jacket|hoodie|clothing|apparel|sock/i],
   ['Home', /furniture|kitchen|bedding|mattress|vacuum|lamp|decor|cookware|appliance|tool|garden/i],
   ['Entertainment', /game|toy|book|movie|music|puzzle|lego|netflix|spotify|steam/i],

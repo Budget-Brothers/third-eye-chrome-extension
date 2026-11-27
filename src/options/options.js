@@ -1,7 +1,7 @@
 import { get, set, resetAll } from '../lib/storage.js';
 
 const $ = (id) => document.getElementById(id);
-const SITES = [['amazon', 'Amazon'], ['walmart', 'Walmart'], ['bestbuy', 'Best Buy']]; // keep in sync with content/sites.js
+const SITES = [['amazon', 'Amazon']]; // keep in sync with content/sites.js
 
 function categoryRow(name = '', limit = 0) {
   const row = document.createElement('div');

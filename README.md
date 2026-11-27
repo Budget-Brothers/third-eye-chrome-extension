@@ -1,6 +1,6 @@
 # Finance Bro
 
-A Chrome extension that helps you think twice before you buy something online. Most budgeting tools tell you what you spent after the fact. This one speaks up while you're still on the product page or in the cart.
+A Chrome extension that helps you think twice before you buy something online. Most budgeting tools tell you what you spent after the fact. This one speaks up while you're still on the product page or in the cart. It only runs on Amazon.
 
 The API lives in a separate repo, finance-bro-backend, and is hosted on Render.
 
@@ -9,15 +9,15 @@ The API lives in a separate repo, finance-bro-backend, and is hosted on Render.
 1. Go to `chrome://extensions` and turn on Developer mode.
 2. Click Load unpacked and pick this folder.
 3. The settings page opens. Put in a monthly budget.
-4. Open a product or cart page on Amazon, Walmart or Best Buy.
+4. Open a product or cart page on Amazon.
 
 There's no build step. It's plain JavaScript, so what's in the folder is what Chrome runs.
 
 ## What's here
 
-- `manifest.json` has the permissions, the supported stores and the Google OAuth client id.
+- `manifest.json` has the permissions and the Google OAuth client id.
 - `src/background/service-worker.js` takes messages from the pages and decides when to show advice.
-- `src/content/sites.js` has the URL patterns and selectors for each store.
+- `src/content/sites.js` has the URL patterns and selectors for Amazon.
 - `src/content/content.js` figures out what page you're on and draws the advice card.
 - `src/lib/api.js` talks to the backend.
 - `src/lib/budget.js` handles purchases, balances and duplicates.
@@ -61,11 +61,10 @@ The API has five groups of endpoints:
 
 **Gmail.** It reads order emails with read-only access. Refunds go in as negative amounts and duplicates are dropped.
 
-**Notifications.** It stays quiet while you browse. On a product page it only speaks up if you stick around and the purchase looks like a problem. It always shows at add to cart, cart and checkout. You can dismiss a card, snooze for an hour or turn it off for a store.
+**Notifications.** It stays quiet while you browse. On a product page it only speaks up if you stick around and the purchase looks like a problem. It always shows at add to cart, cart and checkout. You can dismiss a card, snooze for an hour or turn it off.
 
 ## Still to do
 
-- The store selectors in `sites.js` are guesses and haven't been checked against the live sites.
+- The Amazon selectors in `sites.js` are guesses and haven't been checked against the live site.
 - Move budget, purchases, nudges and Gmail over to the backend.
-- The backend only handles Amazon. The extension also matches Walmart and Best Buy.
 - The Gmail code in the extension needs its own OAuth client id in `manifest.json`. It won't be needed if Gmail goes through the backend.

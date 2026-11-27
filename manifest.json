@@ -14,14 +14,12 @@
   "permissions": ["storage", "alarms", "identity"],
   "host_permissions": [
     "https://www.amazon.com/*",
-    "https://www.walmart.com/*",
-    "https://www.bestbuy.com/*",
     "https://gmail.googleapis.com/*",
     "https://finance-bro-backend-hz84.onrender.com/*"
   ],
   "content_scripts": [
     {
-      "matches": ["https://www.amazon.com/*", "https://www.walmart.com/*", "https://www.bestbuy.com/*"],
+      "matches": ["https://www.amazon.com/*"],
       "js": ["src/content/sites.js", "src/content/content.js"],
       "run_at": "document_idle"
     }
