@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "Finance Bro",
+  "version": "0.1.0",
+  "description": "An AI financial companion that helps you decide before you buy.",
+  "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": {
+    "default_title": "Finance Bro",
+    "default_popup": "src/popup/popup.html",
+    "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png" }
+  },
+  "options_page": "src/options/options.html",
+  "background": { "service_worker": "src/background/service-worker.js", "type": "module" },
+  "permissions": ["storage", "alarms", "identity"],
+  "host_permissions": [
+    "https://www.amazon.com/*",
+    "https://www.walmart.com/*",
+    "https://www.bestbuy.com/*",
+    "https://gmail.googleapis.com/*",
+    "https://finance-bro-backend-hz84.onrender.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://www.amazon.com/*", "https://www.walmart.com/*", "https://www.bestbuy.com/*"],
+      "js": ["src/content/sites.js", "src/content/content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "oauth2": {
+    "client_id": "YOUR_CLIENT_ID.apps.googleusercontent.com",
+    "scopes": ["https://www.googleapis.com/auth/gmail.readonly"]
+  }
+}

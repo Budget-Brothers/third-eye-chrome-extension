@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Finance Bro Settings</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { max-width: 620px; margin: 32px auto; padding: 0 20px; font: 15px/1.5 system-ui, sans-serif; color: #1a202c; }
+    h1 { font-size: 22px; }
+    h2 { font-size: 16px; margin: 28px 0 8px; padding-top: 18px; border-top: 1px solid #e2e8f0; }
+    label { display: block; margin: 10px 0 4px; font-weight: 550; }
+    label.check { font-weight: 400; display: flex; gap: 8px; align-items: center; }
+    input[type=text], input[type=number], input[type=url] { font: inherit; padding: 7px 9px; border: 1px solid #cbd5e0; border-radius: 8px; width: 100%; }
+    .cat { display: flex; gap: 8px; margin-bottom: 6px; }
+    .cat input:last-of-type { max-width: 130px; }
+    button { font: inherit; padding: 7px 14px; border-radius: 8px; border: 1px solid #16805c; background: #16805c; color: #fff; cursor: pointer; }
+    button.plain { background: #f7fafc; color: #1a202c; border-color: #cbd5e0; }
+    button.danger { background: #fff; color: #c0392b; border-color: #c0392b; }
+    .muted { color: #5a6474; font-size: 13px; }
+    .actions { display: flex; gap: 8px; align-items: center; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <h1>Finance Bro settings</h1>
+
+  <h2>Monthly budget</h2>
+  <label for="monthlyTotal">Total you plan to spend each month ($)</label>
+  <input id="monthlyTotal" type="number" min="0" step="1">
+
+  <label>Category limits <span class="muted">(0 = no limit)</span></label>
+  <div id="categories"></div>
+  <button class="plain" id="addCategory" type="button">Add category</button>
+
+  <h2>Notifications</h2>
+  <label class="check"><input id="notificationsEnabled" type="checkbox"> Show advice while I shop</label>
+  <label for="dwellSeconds">Seconds on a product page before it counts as considering a purchase</label>
+  <input id="dwellSeconds" type="number" min="5" step="5">
+  <label>Stores</label>
+  <div id="sites"></div>
+
+  <h2>AI companion</h2>
+  <label for="aiEndpoint">Backend endpoint URL <span class="muted">(leave empty for built-in rule-based advice)</span></label>
+  <input id="aiEndpoint" type="url" placeholder="https://your-server.example/advise">
+
+  <h2>Gmail purchase tracking</h2>
+  <p class="muted" id="gmailStatus"></p>
+  <button class="plain" id="gmailToggle" type="button"></button>
+
+  <div class="actions">
+    <button id="save">Save</button>
+    <span class="muted" id="saved"></span>
+  </div>
+
+  <h2>Data</h2>
+  <p class="muted">Everything is stored locally in this browser.</p>
+  <button class="danger" id="reset" type="button">Erase all data</button>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

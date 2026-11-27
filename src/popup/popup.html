@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Finance Bro</title>
+  <style>
+    :root { --ink: #1a202c; --muted: #5a6474; --line: #e2e8f0; --brand: #16805c; --warn: #b26a00; --bad: #c0392b; }
+    * { box-sizing: border-box; }
+    body { width: 360px; margin: 0; padding: 14px; font: 14px/1.45 system-ui, sans-serif; color: var(--ink); }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    h1 { font-size: 16px; margin: 0; }
+    h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 16px 0 6px; }
+    a { color: var(--brand); cursor: pointer; text-decoration: none; font-size: 13px; }
+    .big { font-size: 28px; font-weight: 650; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 3px 0 8px; }
+    .bar > i { display: block; height: 100%; background: var(--brand); }
+    .row { display: flex; justify-content: space-between; gap: 8px; }
+    .row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    form { display: flex; gap: 6px; }
+    input, select, button { font: inherit; padding: 6px 8px; border: 1px solid #cbd5e0; border-radius: 8px; min-width: 0; }
+    input { flex: 1; }
+    button { background: var(--brand); color: #fff; border-color: var(--brand); cursor: pointer; }
+    button.plain { background: #f7fafc; color: var(--ink); border-color: #cbd5e0; }
+    #answer { margin-top: 8px; padding: 8px 10px; background: #f0f7f4; border-radius: 8px; }
+    #answer:empty { display: none; }
+    .refund { color: var(--brand); }
+    footer { display: flex; gap: 6px; margin-top: 14px; }
+    footer button { flex: 1; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Finance Bro</h1>
+    <a id="openOptions">Settings</a>
+  </header>
+
+  <section id="overview"></section>
+
+  <h2>Categories</h2>
+  <section id="categories"></section>
+
+  <h2>Ask about your spending</h2>
+  <form id="chatForm">
+    <input id="question" placeholder="Can I afford $80 this week?" autocomplete="off">
+    <button>Ask</button>
+  </form>
+  <div id="answer"></div>
+
+  <h2>Add a purchase</h2>
+  <form id="addForm">
+    <input id="addMerchant" placeholder="Merchant" required>
+    <input id="addAmount" type="number" step="0.01" placeholder="$" required style="max-width:80px">
+    <select id="addCategory"></select>
+    <button>Add</button>
+  </form>
+
+  <h2>Recent</h2>
+  <section id="recent"></section>
+
+  <footer>
+    <button class="plain" id="snooze">Snooze 1 hour</button>
+    <button class="plain" id="syncGmail">Sync Gmail</button>
+  </footer>
+  <p class="muted" id="status"></p>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
