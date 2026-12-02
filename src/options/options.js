@@ -1,4 +1,4 @@
-import { get, set, resetAll } from '../lib/storage.js';
+import { get, set, update, resetAll } from '../lib/storage.js';
 
 const $ = (id) => document.getElementById(id);
 const SITES = [['amazon', 'Amazon']]; // keep in sync with content/sites.js
@@ -17,7 +17,6 @@ function categoryRow(name = '', limit = 0) {
 async function load() {
   const [budget, settings, gmail] = await Promise.all([get('budget'), get('settings'), get('gmail')]);
 
-  $('monthlyTotal').value = budget.monthlyTotal || '';
   $('categories').replaceChildren(...Object.entries(budget.categories).map(([n, l]) => categoryRow(n, l)));
 
   $('notificationsEnabled').checked = settings.notificationsEnabled;
@@ -53,7 +52,7 @@ $('save').onclick = async () => {
     if (name.value.trim()) categories[name.value.trim()] = Math.max(0, Number(limit.value) || 0);
   }
   if (!('Other' in categories)) categories.Other = 0; // fallback bucket for uncategorized purchases
-  await set('budget', { monthlyTotal: Math.max(0, Number($('monthlyTotal').value) || 0), categories });
+  await update('budget', (b) => ({ ...b, categories })); // keep the Budget tab's fields
 
   const settings = await get('settings');
   await set('settings', {

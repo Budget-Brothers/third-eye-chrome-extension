@@ -58,17 +58,33 @@ export async function removeTransaction(id) {
   await update('transactions', (txs) => txs.filter((t) => t.id !== id));
 }
 
-/** Spending and remaining balances for the current calendar month. */
+const PERIOD_LABEL = { daily: 'today', weekly: 'this week', monthly: 'this month' };
+
+/** Start and end (epoch ms) of the budget period containing `now`. Weeks start on Monday. */
+export function periodBounds(cadence, now = new Date()) {
+  const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+  if (cadence === 'daily') return [new Date(y, m, d).getTime(), new Date(y, m, d + 1).getTime()];
+  if (cadence === 'weekly') {
+    const monday = d - ((now.getDay() + 6) % 7);
+    return [new Date(y, m, monday).getTime(), new Date(y, m, monday + 7).getTime()];
+  }
+  return [new Date(y, m, 1).getTime(), new Date(y, m + 1, 1).getTime()];
+}
+
+/** Spending and remaining balances for the current budget period (day, week or month). */
 export async function getSummary(now = new Date()) {
   const budget = await get('budget');
   const txs = await get('transactions');
-  const start = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-  const end = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
-  const monthTxs = txs.filter((t) => t.date >= start && t.date < end);
+  // Budgets saved before the Budget tab existed only have monthlyTotal.
+  const cadence = budget.amount > 0 ? budget.cadence : 'monthly';
+  const total = budget.amount > 0 ? budget.amount : budget.monthlyTotal;
+  const [start, end] = periodBounds(cadence, now);
+  const periodTxs = txs.filter((t) => t.date >= start && t.date < end);
 
+  // Category limits apply to the same period as the overall budget.
   const spentByCategory = {};
-  for (const t of monthTxs) spentByCategory[t.category] = (spentByCategory[t.category] ?? 0) + t.amount;
-  const spent = monthTxs.reduce((s, t) => s + t.amount, 0);
+  for (const t of periodTxs) spentByCategory[t.category] = (spentByCategory[t.category] ?? 0) + t.amount;
+  const spent = periodTxs.reduce((s, t) => s + t.amount, 0);
 
   const names = new Set([...Object.keys(budget.categories), ...Object.keys(spentByCategory)]);
   const categories = [...names].map((name) => {
@@ -78,10 +94,12 @@ export async function getSummary(now = new Date()) {
   });
 
   return {
-    isSet: budget.monthlyTotal > 0,
-    monthlyTotal: budget.monthlyTotal,
+    isSet: total > 0,
+    total,
+    cadence,
+    period: PERIOD_LABEL[cadence], // 'today' | 'this week' | 'this month'
     spent,
-    remaining: budget.monthlyTotal - spent,
+    remaining: total - spent,
     daysLeft: Math.max(1, Math.ceil((end - now.getTime()) / DAY)),
     categories,
     recent: txs.slice(0, 10),
@@ -117,6 +135,8 @@ export async function evaluatePurchase(amount, category = 'Other') {
     overallRemainingAfter: s.remaining - amount,
     shareOfAvailable: available > 0 ? amount / available : null,
     daysLeft: s.daysLeft,
+    cadence: s.cadence,
+    period: s.period,
     perDayAfter: (s.remaining - amount) / s.daysLeft,
   };
 }

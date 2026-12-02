@@ -37,9 +37,9 @@ const HEADLINES = {
 function fallbackAdvice({ product, evaluation: e, insight }) {
   const parts = [];
   if (e.verdict === 'unset') {
-    parts.push('Add your monthly budget in the extension settings and I can tell you how this purchase fits.');
+    parts.push('Add your budget in the Budget tab and I can tell you how this purchase fits.');
   } else {
-    const scope = e.limitedBy === 'category' ? `${e.category} budget` : 'monthly budget';
+    const scope = e.limitedBy === 'category' ? `${e.category} budget` : `${e.cadence} budget`;
     if (e.verdict === 'over') {
       parts.push(`${$(e.amount)} would put you ${$(e.remainingAfter)} over your ${scope}.`);
     } else {
@@ -47,8 +47,8 @@ function fallbackAdvice({ product, evaluation: e, insight }) {
         `${$(e.amount)} is ${Math.round(e.shareOfAvailable * 100)}% of what is left in your ${scope}, leaving ${$(e.remainingAfter)}.`
       );
     }
-    if (e.overallRemainingAfter >= 0) {
-      parts.push(`That works out to about ${$(e.perDayAfter)} a day for the ${e.daysLeft} days left this month.`);
+    if (e.overallRemainingAfter >= 0 && e.cadence !== 'daily') {
+      parts.push(`That works out to about ${$(e.perDayAfter)} a day for the ${e.daysLeft} days left ${e.period}.`);
     }
   }
   if (insight?.available) {
@@ -64,21 +64,21 @@ export async function advise(context) {
 }
 
 function fallbackChat(question, { summary: s }) {
-  if (!s.isSet) return 'Set a monthly budget in settings first, then ask me again.';
+  if (!s.isSet) return 'Set a budget in the Budget tab first, then ask me again.';
   const q = question.toLowerCase();
   const cat = s.categories.find((c) => q.includes(c.name.toLowerCase()));
   if (cat) {
     const left = cat.remaining === null ? 'no limit set' : `${$(cat.remaining)} ${cat.remaining < 0 ? 'over' : 'left'}`;
-    return `You have spent ${$(cat.spent)} on ${cat.name} this month (${left}).`;
+    return `You have spent ${$(cat.spent)} on ${cat.name} ${s.period} (${left}).`;
   }
   const afford = q.match(/\$?\s*(\d+(?:\.\d+)?)/);
   if (/afford|can i (buy|spend)/.test(q) && afford) {
     const amt = Number(afford[1]);
     return amt <= s.remaining
       ? `Yes — ${$(amt)} fits, leaving ${$(s.remaining - amt)} for the next ${s.daysLeft} days.`
-      : `Not within this month's budget — you would be ${$(amt - s.remaining)} over.`;
+      : `Not within your budget ${s.period} — you would be ${$(amt - s.remaining)} over.`;
   }
-  return `You have spent ${$(s.spent)} of ${$(s.monthlyTotal)} this month, with ${$(s.remaining)} ${
+  return `You have spent ${$(s.spent)} of ${$(s.total)} ${s.period}, with ${$(s.remaining)} ${
     s.remaining < 0 ? 'over' : 'left'
   } and ${s.daysLeft} days to go.`;
 }
