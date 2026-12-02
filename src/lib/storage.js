@@ -14,7 +14,6 @@ export const DEFAULTS = {
   },
   transactions: [], // { id, date, merchant, amount, category, source, type, orderId?, note? }
   settings: {
-    notificationsEnabled: true,
     snoozeUntil: 0, // epoch ms
     disabledSites: [], // site ids from src/content/sites.js
     dwellSeconds: 30, // time on a product page before it counts as "considering"
