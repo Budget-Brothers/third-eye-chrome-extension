@@ -27,14 +27,63 @@
     .refund { color: var(--brand); }
     footer { display: flex; gap: 6px; margin-top: 14px; }
     footer button { flex: 1; font-size: 12px; }
+
+    /* Tabs */
+    nav { display: flex; border-bottom: 1px solid var(--line); margin: 0 -14px 4px; padding: 0 14px; }
+    nav button { flex: 1; background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+      color: var(--muted); padding: 8px 4px; }
+    nav button[aria-selected=true] { color: var(--ink); border-bottom-color: var(--brand); font-weight: 600; }
+    [role=tabpanel][hidden] { display: none; }
+
+    /* Budget tab */
+    form.stack { display: block; }
+    .field { display: block; font-weight: 600; margin: 14px 0 4px; }
+    .hint { color: var(--muted); font-size: 12px; margin: 0 0 6px; }
+    .stack input, .stack textarea { display: block; width: 100%; }
+    textarea { font: inherit; padding: 6px 8px; border: 1px solid #cbd5e0; border-radius: 8px; resize: vertical; min-height: 64px; }
+    .money { display: flex; align-items: center; gap: 4px; border: 1px solid #cbd5e0; border-radius: 8px; padding-left: 8px; }
+    .money input { border: 0; padding-left: 0; }
+    .money:focus-within { outline: 2px solid var(--brand); }
+    .money input:focus { outline: none; }
+    .money.invalid { border-color: var(--bad); outline-color: var(--bad); }
+    .error { color: var(--bad); font-size: 12px; margin: 4px 0 0; }
+    .error:empty { display: none; }
+    .segmented { display: flex; border: 1px solid #cbd5e0; border-radius: 8px; overflow: hidden; }
+    .segmented label { flex: 1; text-align: center; padding: 6px 0; cursor: pointer; }
+    .segmented label + label { border-left: 1px solid #cbd5e0; }
+    .segmented input { position: absolute; opacity: 0; }
+    .segmented label:has(input:checked) { background: var(--brand); color: #fff; }
+    .segmented label:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: -2px; }
+    .full { width: 100%; margin-top: 16px; }
+
+    /* Settings tab: each row is a label wrapping text + a checkbox drawn as a switch */
+    .setting { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+    .setting strong { display: block; font-weight: 600; }
+    .setting:has(input:disabled) { color: var(--muted); cursor: default; }
+    input[role=switch] { appearance: none; flex: none; width: 38px; height: 22px; padding: 0; margin: 0;
+      border: 0; border-radius: 11px; background: #cbd5e0; position: relative; cursor: inherit; transition: background .15s; }
+    input[role=switch]::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
+      border-radius: 50%; background: #fff; transition: transform .15s; }
+    input[role=switch]:checked { background: var(--brand); }
+    input[role=switch]:checked::after { transform: translateX(16px); }
+    input[role=switch]:disabled { opacity: .45; }
+    input[role=switch]:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   </style>
 </head>
 <body>
   <header>
     <h1>Finance Bro</h1>
-    <a id="openOptions">Settings</a>
+    <a id="openOptions">More options</a>
   </header>
 
+  <nav role="tablist">
+    <button role="tab" id="tab-home" aria-controls="panel-home" aria-selected="true">Home</button>
+    <button role="tab" id="tab-budget" aria-controls="panel-budget" aria-selected="false">Budget</button>
+    <button role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false">Settings</button>
+  </nav>
+
+  <div role="tabpanel" id="panel-home" aria-labelledby="tab-home">
   <section id="overview"></section>
 
   <h2>Categories</h2>
@@ -63,6 +112,57 @@
     <button class="plain" id="syncGmail">Sync Gmail</button>
   </footer>
   <p class="muted" id="status"></p>
+  </div>
+
+  <form role="tabpanel" id="panel-budget" aria-labelledby="tab-budget" class="stack" novalidate hidden>
+    <label class="field" for="goalTitle">Budget goal</label>
+    <input id="goalTitle" placeholder="e.g. Save for a trip" maxlength="80">
+
+    <label class="field" for="goalText">What should Finance Bro know?</label>
+    <p class="hint">Say what you want to cut back on. Finance Bro asks before you add matching items.</p>
+    <textarea id="goalText" rows="3" maxlength="500"></textarea>
+
+    <label class="field" for="amount">Budget amount</label>
+    <div class="money" id="amountBox">$<input id="amount" inputmode="numeric" autocomplete="off" aria-describedby="amountError"></div>
+    <p class="error" id="amountError" role="alert"></p>
+
+    <span class="field" id="cadenceLabel">Budget resets</span>
+    <div class="segmented" role="radiogroup" aria-labelledby="cadenceLabel">
+      <label><input type="radio" name="cadence" value="daily"> Daily</label>
+      <label><input type="radio" name="cadence" value="weekly"> Weekly</label>
+      <label><input type="radio" name="cadence" value="monthly"> Monthly</label>
+    </div>
+
+    <button class="full">Save budget</button>
+    <p class="muted" id="budgetStatus"></p>
+  </form>
+
+  <section role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" hidden>
+    <h2>Interruptions</h2>
+    <label class="setting">
+      <span><strong>Interrupt while shopping</strong>
+        <span class="muted">Show your budget on product pages, and ask before you add items your goals mention.</span></span>
+      <input type="checkbox" role="switch" data-setting="interruptShopping">
+    </label>
+    <label class="setting">
+      <span><strong>Interrupt at checkout</strong>
+        <span class="muted">Ask before you place an order.</span></span>
+      <input type="checkbox" role="switch" data-setting="interruptCheckout">
+    </label>
+
+    <h2>Cool-off timers</h2>
+    <label class="setting">
+      <span><strong>Pre-purchase cool-off</strong>
+        <span class="muted">Wait <span class="seconds">10</span> seconds before Add to cart unlocks.</span></span>
+      <input type="checkbox" role="switch" data-setting="coolOffPurchase" data-needs="interruptShopping">
+    </label>
+    <label class="setting">
+      <span><strong>Pre-checkout cool-off</strong>
+        <span class="muted">Wait <span class="seconds">10</span> seconds before Place order unlocks.</span></span>
+      <input type="checkbox" role="switch" data-setting="coolOffCheckout" data-needs="interruptCheckout">
+    </label>
+    <p class="muted">Changes save automatically.</p>
+  </section>
 
   <script type="module" src="popup.js"></script>
 </body>

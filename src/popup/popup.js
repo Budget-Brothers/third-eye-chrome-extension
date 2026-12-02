@@ -1,3 +1,5 @@
+import { get, update } from '../lib/storage.js';
+
 const $ = (id) => document.getElementById(id);
 const money = (n) => `${n < 0 ? '-' : ''}$${Math.abs(n).toFixed(2)}`;
 
@@ -26,12 +28,12 @@ async function render() {
 
   if (!s.isSet) {
     $('overview').replaceChildren(
-      el('p', { textContent: 'No monthly budget yet. Set one to start getting advice while you shop.' }));
+      el('p', { textContent: 'No budget yet. Set one in the Budget tab to start getting advice while you shop.' }));
   } else {
     $('overview').replaceChildren(
       el('div', { className: 'big', textContent: money(s.remaining) }),
-      el('div', { className: 'muted', textContent: `left of ${money(s.monthlyTotal)} · ${s.daysLeft} days to go` }),
-      bar(s.spent / s.monthlyTotal, s.remaining < 0));
+      el('div', { className: 'muted', textContent: `left of ${money(s.total)} ${s.period} · ${s.daysLeft} days to go` }),
+      bar(s.spent / s.total, s.remaining < 0));
   }
 
   $('categories').replaceChildren(
@@ -99,4 +101,91 @@ $('syncGmail').onclick = async () => {
   }
 };
 
+// ---- Tabs ---------------------------------------------------------------
+function showTab(name) {
+  for (const tab of document.querySelectorAll('[role=tab]')) {
+    const selected = tab.id === `tab-${name}`;
+    tab.setAttribute('aria-selected', selected);
+    $(tab.getAttribute('aria-controls')).hidden = !selected;
+  }
+}
+for (const tab of document.querySelectorAll('[role=tab]')) tab.onclick = () => showTab(tab.id.slice(4));
+
+// ---- Budget tab ---------------------------------------------------------
+// Whole dollars only: digits, optional commas, nothing else. Returns null if invalid.
+function parseAmount(text) {
+  const clean = text.replace(/,/g, '').trim();
+  if (!/^\d+$/.test(clean)) return null;
+  const n = Number(clean);
+  return n > 0 && n <= 1e6 ? n : null;
+}
+
+function showAmountError(message) {
+  $('amountError').textContent = message;
+  $('amountBox').classList.toggle('invalid', !!message);
+  $('amount').setAttribute('aria-invalid', !!message);
+}
+
+async function loadBudget() {
+  const b = await get('budget');
+  $('goalTitle').value = b.goalTitle;
+  $('goalText').value = b.goalText;
+  const amount = b.amount || b.monthlyTotal; // carry over a budget set before this tab existed
+  $('amount').value = amount > 0 ? amount : '';
+  const cadence = b.amount > 0 ? b.cadence : 'monthly';
+  $('panel-budget').querySelector(`input[value=${cadence}]`).checked = true;
+}
+
+// Clear the error as soon as the user starts fixing it.
+$('amount').oninput = () => showAmountError('');
+
+$('panel-budget').onsubmit = async (e) => {
+  e.preventDefault();
+  const amount = parseAmount($('amount').value);
+  if (amount === null) {
+    showAmountError('Enter a whole-dollar amount above 0.');
+    $('amount').focus();
+    return;
+  }
+  await update('budget', (b) => ({
+    ...b,
+    goalTitle: $('goalTitle').value.trim(),
+    goalText: $('goalText').value.trim(),
+    amount,
+    cadence: $('panel-budget').querySelector('input[name=cadence]:checked').value,
+  }));
+  $('budgetStatus').textContent = 'Budget saved.';
+  setTimeout(() => ($('budgetStatus').textContent = ''), 2000);
+  render(); // refresh Home with the new numbers
+};
+
+// ---- Settings tab -------------------------------------------------------
+// Each switch names its storage field in data-setting. A timer also names the
+// interrupt it depends on in data-needs, and is disabled while that is off.
+const switches = [...document.querySelectorAll('[data-setting]')];
+
+function applyDependencies() {
+  for (const box of switches) {
+    if (box.dataset.needs) box.disabled = !document.querySelector(`[data-setting=${box.dataset.needs}]`).checked;
+  }
+}
+
+async function loadSettings() {
+  const s = await get('settings');
+  for (const box of switches) box.checked = s[box.dataset.setting];
+  for (const n of document.querySelectorAll('.seconds')) n.textContent = s.coolOffSeconds;
+  applyDependencies();
+}
+
+// Save on every change. A disabled timer keeps its own value, so turning the
+// interrupt back on restores what the user had before.
+for (const box of switches) {
+  box.onchange = async () => {
+    applyDependencies();
+    await update('settings', (s) => ({ ...s, [box.dataset.setting]: box.checked }));
+  };
+}
+
 render().catch((err) => { $('status').textContent = err.message; });
+loadBudget();
+loadSettings();

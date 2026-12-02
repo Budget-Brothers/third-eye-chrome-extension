@@ -32,6 +32,14 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 // add-to-cart) always gets advice; lingering on a product page only does when
 // there is something worth saying; plain browsing never interrupts.
 const STRONG_INTENT = new Set(['add_to_cart', 'cart', 'checkout']);
+// Which Settings switch covers each intent. "Interrupt while shopping" covers
+// product pages; "Interrupt at checkout" covers the cart and checkout.
+const INTERRUPT_SETTING = {
+  dwell: 'interruptShopping',
+  add_to_cart: 'interruptShopping',
+  cart: 'interruptCheckout',
+  checkout: 'interruptCheckout',
+};
 
 async function handlePageContext(ctx) {
   if (ctx.price && ctx.productKey) await recordObservation(ctx.productKey, ctx.price, ctx.title);
@@ -42,7 +50,7 @@ async function handlePageContext(ctx) {
 
   const settings = await get('settings');
   const muted =
-    !settings.notificationsEnabled ||
+    !settings[INTERRUPT_SETTING[ctx.intent]] ||
     Date.now() < settings.snoozeUntil ||
     settings.disabledSites.includes(ctx.site);
   if (muted) return { show: false };

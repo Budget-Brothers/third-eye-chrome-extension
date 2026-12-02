@@ -23,16 +23,14 @@
 <body>
   <h1>Finance Bro settings</h1>
 
-  <h2>Monthly budget</h2>
-  <label for="monthlyTotal">Total you plan to spend each month ($)</label>
-  <input id="monthlyTotal" type="number" min="0" step="1">
-
+  <h2>Category limits</h2>
+  <p class="muted">Set your overall budget in the popup's Budget tab. Limits apply to the same day, week or month.</p>
   <label>Category limits <span class="muted">(0 = no limit)</span></label>
   <div id="categories"></div>
   <button class="plain" id="addCategory" type="button">Add category</button>
 
   <h2>Notifications</h2>
-  <label class="check"><input id="notificationsEnabled" type="checkbox"> Show advice while I shop</label>
+  <p class="muted">Turn interruptions and cool-off timers on or off in the popup's Settings tab.</p>
   <label for="dwellSeconds">Seconds on a product page before it counts as considering a purchase</label>
   <input id="dwellSeconds" type="number" min="5" step="5">
   <label>Store</label>
