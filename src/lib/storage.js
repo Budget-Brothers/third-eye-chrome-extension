@@ -5,6 +5,12 @@ export const DEFAULTS = {
     monthlyTotal: 0, // 0 = not set yet
     // Per-category monthly limits. 0 = no limit for that category.
     categories: { Groceries: 0, Electronics: 0, Clothing: 0, Home: 0, Entertainment: 0, Other: 0 },
+    // Budget tab. Backend maps these to daily/weekly/monthly_budget_cents.
+    amount: 0, // whole dollars; 0 = not set yet
+    cadence: 'monthly', // 'daily' | 'weekly' | 'monthly'
+    // Goal fields live only in this browser until the backend has them.
+    goalTitle: '',
+    goalText: '', // free text: what the user wants to cut back on
   },
   transactions: [], // { id, date, merchant, amount, category, source, type, orderId?, note? }
   settings: {
@@ -13,6 +19,12 @@ export const DEFAULTS = {
     disabledSites: [], // site ids from src/content/sites.js
     dwellSeconds: 30, // time on a product page before it counts as "considering"
     aiEndpoint: '', // your backend; empty = built-in rule-based advice
+    // Settings tab. Local only until the backend's /v1/settings has them.
+    interruptShopping: true, // product pages and add to cart
+    interruptCheckout: true, // cart and checkout
+    coolOffPurchase: false, // wait before Add to cart unlocks (needs interruptShopping)
+    coolOffCheckout: true, // wait before Place order unlocks (needs interruptCheckout)
+    coolOffSeconds: 10, // fixed for now; not shown in the UI
   },
   priceHistory: {}, // { [productKey]: { title, points: [{ t, p }] } }
   gmail: { connected: false, lastSync: 0, seenIds: [] },
