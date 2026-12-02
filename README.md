@@ -8,20 +8,21 @@ The API lives in a separate repo, finance-bro-backend, and is hosted on Render.
 
 1. Go to `chrome://extensions` and turn on Developer mode.
 2. Click Load unpacked and pick this folder.
-3. The settings page opens. Put in a monthly budget.
-4. Open a product or cart page on Amazon.
+3. Click the Finance Bro icon and set a budget in the Budget tab. Under "What should Finance Bro know?" say what you want to cut back on, like "I keep buying gadgets".
+4. Open a product page on Amazon.
 
 There's no build step. It's plain JavaScript, so what's in the folder is what Chrome runs.
 
 ## What's here
 
 - `manifest.json` has the permissions and the Google OAuth client id.
-- `src/background/service-worker.js` takes messages from the pages and decides when to show advice.
+- `src/background/service-worker.js` tells each Amazon page what to show: the budget, the settings and whether the product matches your goals.
 - `src/content/sites.js` has the URL patterns and selectors for Amazon.
-- `src/content/content.js` figures out what page you're on and draws the advice card.
+- `src/content/content.js` figures out what page you're on, draws the budget banner and holds the Add to cart and Place order clicks.
 - `src/lib/api.js` talks to the backend.
 - `src/lib/budget.js` handles purchases, balances and duplicates.
-- `src/lib/ai.js` writes the advice and answers questions in the popup.
+- `src/lib/goals.js` reads your goal text and checks if a product falls under it.
+- `src/lib/ai.js` answers questions in the popup.
 - `src/lib/priceHistory.js` logs prices and rates the current one.
 - `src/lib/gmail.js` reads order emails.
 - `src/lib/categorize.js` sorts purchases into categories by keyword.
@@ -51,20 +52,32 @@ The API has five groups of endpoints:
 
 ## How it works today
 
-**Budget.** You set a monthly total and optional category limits. Balances come from the purchase list, so they update whenever a purchase is added.
+**Budget.** You set an amount that resets daily, weekly or monthly, plus optional category limits. Balances come from the purchase list, so they update whenever a purchase is added.
 
 **Shopping detection.** Each page is tagged as browse, product, cart, checkout or confirmation based on its URL. The content script reads the title, price and cart total.
 
-**Advice.** It's rule based for now. It compares the price to what's left in your budget and says so in a sentence or two.
+**Product page.** A banner at the top says how much budget is left and what this item would leave you with. Leave page goes back. Got it hides the banner.
 
-**Price history.** Every price the extension sees gets saved. After three earlier readings it'll tell you if the current price is good, typical or high.
+**Add to cart.** If the product matches your goal text, the click is held and a dialog asks if you really want it. Never mind cancels. Add to cart lets the original click go through. Buy now is treated the same way. Products that don't match your goals go straight to the cart.
+
+**Checkout.** Clicking Place order always brings up a dialog with the order total against what's left. It also lists anything you added that matched your goals.
+
+**Cool-off timers.** If a timer is on, the confirm button stays locked for 10 seconds and counts down.
+
+**Goal matching.** It's keyword based. Words like "gadgets", "clothes" or "novelty" map to shop categories, which are checked against the product title and Amazon's breadcrumb. Any other word you write is looked for in the title. The Budget tab shows which categories it picked up.
+
+**Switches.** Interrupt while shopping covers the banner and the add to cart dialog. Interrupt at checkout covers the Place order dialog. Snooze in the popup mutes both for an hour.
+
+**Questions in the popup.** Rule based for now. It only talks to an AI if you put a server URL under AI companion on the options page.
+
+**Price history.** Every price the extension sees gets saved. After three earlier readings, the add to cart dialog mentions it when the price is above its usual.
 
 **Gmail.** It reads order emails with read-only access. Refunds go in as negative amounts and duplicates are dropped.
 
-**Notifications.** It stays quiet while you browse. On a product page it only speaks up if you stick around and the purchase looks like a problem. It always shows at add to cart, cart and checkout. You can dismiss a card, snooze for an hour or turn it off.
-
 ## Still to do
 
-- The Amazon selectors in `sites.js` are guesses and haven't been checked against the live site.
+- The Amazon selectors in `sites.js` are guesses and haven't been checked against the live site. The click holding falls back to the button's label, so it should survive a wrong selector, but the price and order total won't.
+- The banner and dialogs have only been tested on mock pages, not on real Amazon.
+- Goal matching should move to the backend's AI once there's an endpoint for it.
 - Move budget, purchases, nudges and Gmail over to the backend.
 - The Gmail code in the extension needs its own OAuth client id in `manifest.json`. It won't be needed if Gmail goes through the backend.

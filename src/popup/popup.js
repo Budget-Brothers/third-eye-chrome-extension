@@ -1,4 +1,5 @@
 import { get, update } from '../lib/storage.js';
+import { parseGoals } from '../lib/goals.js';
 
 const $ = (id) => document.getElementById(id);
 const money = (n) => `${n < 0 ? '-' : ''}$${Math.abs(n).toFixed(2)}`;
@@ -126,10 +127,23 @@ function showAmountError(message) {
   $('amount').setAttribute('aria-invalid', !!message);
 }
 
+// Shows which categories the goal text picked up, so you can tell if it'll do anything.
+function showGoalMatches() {
+  const text = $('goalText').value.trim();
+  const ids = parseGoals(text).map((g) => g.id);
+  $('goalMatches').textContent = !text
+    ? ''
+    : ids.length
+      ? `Finance Bro will check in before you buy: ${ids.join(', ')}.`
+      : 'No shop categories match yet, so only items with your exact words in the title get checked. Try words like "gadgets", "clothes" or "novelty".';
+}
+$('goalText').oninput = showGoalMatches;
+
 async function loadBudget() {
   const b = await get('budget');
   $('goalTitle').value = b.goalTitle;
   $('goalText').value = b.goalText;
+  showGoalMatches();
   const amount = b.amount || b.monthlyTotal; // carry over a budget set before this tab existed
   $('amount').value = amount > 0 ? amount : '';
   const cadence = b.amount > 0 ? b.cadence : 'monthly';

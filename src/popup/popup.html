@@ -120,7 +120,8 @@
 
     <label class="field" for="goalText">What should Finance Bro know?</label>
     <p class="hint">Say what you want to cut back on. Finance Bro asks before you add matching items.</p>
-    <textarea id="goalText" rows="3" maxlength="500"></textarea>
+    <textarea id="goalText" rows="3" maxlength="500" aria-describedby="goalMatches"></textarea>
+    <p class="hint" id="goalMatches" style="margin-top:6px"></p>
 
     <label class="field" for="amount">Budget amount</label>
     <div class="money" id="amountBox">$<input id="amount" inputmode="numeric" autocomplete="off" aria-describedby="amountError"></div>

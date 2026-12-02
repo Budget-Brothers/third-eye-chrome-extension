@@ -19,7 +19,6 @@ async function load() {
 
   $('categories').replaceChildren(...Object.entries(budget.categories).map(([n, l]) => categoryRow(n, l)));
 
-  $('dwellSeconds').value = settings.dwellSeconds;
   $('aiEndpoint').value = settings.aiEndpoint;
   $('sites').replaceChildren(
     ...SITES.map(([id, name]) => {
@@ -56,7 +55,6 @@ $('save').onclick = async () => {
   const settings = await get('settings');
   await set('settings', {
     ...settings,
-    dwellSeconds: Math.max(5, Number($('dwellSeconds').value) || 30),
     aiEndpoint: $('aiEndpoint').value.trim(),
     disabledSites: [...$('sites').querySelectorAll('input')].filter((b) => !b.checked).map((b) => b.value),
   });

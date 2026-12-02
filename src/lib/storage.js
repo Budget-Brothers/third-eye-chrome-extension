@@ -16,7 +16,6 @@ export const DEFAULTS = {
   settings: {
     snoozeUntil: 0, // epoch ms
     disabledSites: [], // site ids from src/content/sites.js
-    dwellSeconds: 30, // time on a product page before it counts as "considering"
     aiEndpoint: '', // your backend; empty = built-in rule-based advice
     // Settings tab. Local only until the backend's /v1/settings has them.
     interruptShopping: true, // product pages and add to cart
@@ -27,6 +26,8 @@ export const DEFAULTS = {
   },
   priceHistory: {}, // { [productKey]: { title, points: [{ t, p }] } }
   gmail: { connected: false, lastSync: 0, seenIds: [] },
+  // What's already been sent to the backend. See lib/sync.js.
+  backendSync: { budget: '', purchaseIds: [] },
 };
 
 export async function get(key) {

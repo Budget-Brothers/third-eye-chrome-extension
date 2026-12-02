@@ -20,6 +20,7 @@ globalThis.BC_SITES = [
       price: '#corePrice_feature_div .a-offscreen, #corePriceDisplay_desktop_feature_div .a-offscreen, .a-price .a-offscreen',
       cartTotal: '#sc-subtotal-amount-activecart, #subtotals-marketplace-table .grand-total-price, .grand-total-price',
       addToCart: '#add-to-cart-button, #buy-now-button',
+      placeOrder: 'input[name="placeYourOrder1"], #submitOrderButtonId, #bottomSubmitOrderButtonId, #placeOrder',
       breadcrumb: '#wayfinding-breadcrumbs_feature_div',
     },
   },
