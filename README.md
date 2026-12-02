@@ -60,7 +60,7 @@ The API has five groups of endpoints:
 
 ## How it works today
 
-**Budget.** You set an amount that resets daily, weekly or monthly, plus optional category limits. Balances come from the purchase list, so they update whenever a purchase is added.
+**Budget.** You set an amount that resets daily, weekly or monthly, plus optional category limits. The overall budget can be set in the popup's Budget tab or on the options page. They're the same number. Balances come from the purchase list, so they update whenever a purchase is added.
 
 **Shopping detection.** Each page is tagged as browse, product, cart, checkout or confirmation based on its URL. The content script reads the title, price and cart total.
 

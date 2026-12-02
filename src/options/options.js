@@ -17,6 +17,18 @@ function categoryRow(name = '', limit = 0) {
 async function load() {
   const [budget, settings, gmail] = await Promise.all([get('budget'), get('settings'), get('gmail')]);
 
+  // Same two fields as the popup's Budget tab.
+  const amount = budget.amount || budget.monthlyTotal;
+  $('amount').value = amount > 0 ? amount : '';
+  $('cadence').value = budget.amount > 0 ? budget.cadence : 'monthly';
+  $('amountError').textContent = '';
+  const s = (await chrome.runtime.sendMessage({ type: 'GET_SUMMARY' }))?.result;
+  $('budgetLeft').textContent = !s?.isSet
+    ? 'No overall budget yet.'
+    : s.remaining >= 0
+      ? `$${s.remaining.toFixed(2)} left of $${s.total.toFixed(2)} ${s.period}.`
+      : `$${(-s.remaining).toFixed(2)} over your $${s.total.toFixed(2)} budget ${s.period}.`;
+
   $('categories').replaceChildren(...Object.entries(budget.categories).map(([n, l]) => categoryRow(n, l)));
 
   $('aiEndpoint').value = settings.aiEndpoint;
@@ -44,13 +56,22 @@ async function load() {
 $('addCategory').onclick = () => $('categories').append(categoryRow());
 
 $('save').onclick = async () => {
+  // Blank means no budget. Anything else has to be whole dollars.
+  const typed = $('amount').value.replace(/,/g, '').trim();
+  if (typed && !(/^\d+$/.test(typed) && Number(typed) > 0 && Number(typed) <= 1e6)) {
+    $('amountError').textContent = 'Enter a whole-dollar amount above 0, or leave it blank for no budget.';
+    $('amount').focus();
+    return;
+  }
+  const amount = Number(typed) || 0;
+
   const categories = {};
   for (const row of $('categories').children) {
     const [name, limit] = row.querySelectorAll('input');
     if (name.value.trim()) categories[name.value.trim()] = Math.max(0, Number(limit.value) || 0);
   }
   if (!('Other' in categories)) categories.Other = 0; // fallback bucket for uncategorized purchases
-  await update('budget', (b) => ({ ...b, categories })); // keep the Budget tab's fields
+  await update('budget', (b) => ({ ...b, categories, amount, cadence: $('cadence').value, monthlyTotal: 0 })); // keep the goal fields
 
   const settings = await get('settings');
   await set('settings', {

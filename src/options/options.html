@@ -11,6 +11,11 @@
     label { display: block; margin: 10px 0 4px; font-weight: 550; }
     label.check { font-weight: 400; display: flex; gap: 8px; align-items: center; }
     input[type=text], input[type=number], input[type=url] { font: inherit; padding: 7px 9px; border: 1px solid #cbd5e0; border-radius: 8px; width: 100%; }
+    select { font: inherit; padding: 7px 9px; border: 1px solid #cbd5e0; border-radius: 8px; background: #fff; }
+    .budget { display: flex; gap: 8px; align-items: center; }
+    .budget input { max-width: 160px; }
+    .error { color: #c0392b; font-size: 13px; margin: 4px 0 0; }
+    .error:empty { display: none; }
     .cat { display: flex; gap: 8px; margin-bottom: 6px; }
     .cat input:last-of-type { max-width: 130px; }
     button { font: inherit; padding: 7px 14px; border-radius: 8px; border: 1px solid #16805c; background: #16805c; color: #fff; cursor: pointer; }
@@ -23,9 +28,21 @@
 <body>
   <h1>Finance Bro settings</h1>
 
-  <h2>Category limits</h2>
-  <p class="muted">Set your overall budget in the popup's Budget tab. Limits apply to the same day, week or month.</p>
-  <label>Category limits <span class="muted">(0 = no limit)</span></label>
+  <h2>Budget</h2>
+  <p class="muted" id="budgetLeft"></p>
+  <label for="amount">Overall budget <span class="muted">(whole dollars, same as the popup's Budget tab)</span></label>
+  <div class="budget">
+    $ <input id="amount" type="text" inputmode="numeric" autocomplete="off" aria-describedby="amountError">
+    <label for="cadence" class="muted" style="margin:0;font-weight:400">resets</label>
+    <select id="cadence">
+      <option value="daily">Daily</option>
+      <option value="weekly">Weekly</option>
+      <option value="monthly">Monthly</option>
+    </select>
+  </div>
+  <p class="error" id="amountError" role="alert"></p>
+
+  <label>Category limits <span class="muted">(0 = no limit, same day, week or month as the overall budget)</span></label>
   <div id="categories"></div>
   <button class="plain" id="addCategory" type="button">Add category</button>
 
