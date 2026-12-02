@@ -159,5 +159,33 @@ $('panel-budget').onsubmit = async (e) => {
   render(); // refresh Home with the new numbers
 };
 
+// ---- Settings tab -------------------------------------------------------
+// Each switch names its storage field in data-setting. A timer also names the
+// interrupt it depends on in data-needs, and is disabled while that is off.
+const switches = [...document.querySelectorAll('[data-setting]')];
+
+function applyDependencies() {
+  for (const box of switches) {
+    if (box.dataset.needs) box.disabled = !document.querySelector(`[data-setting=${box.dataset.needs}]`).checked;
+  }
+}
+
+async function loadSettings() {
+  const s = await get('settings');
+  for (const box of switches) box.checked = s[box.dataset.setting];
+  for (const n of document.querySelectorAll('.seconds')) n.textContent = s.coolOffSeconds;
+  applyDependencies();
+}
+
+// Save on every change. A disabled timer keeps its own value, so turning the
+// interrupt back on restores what the user had before.
+for (const box of switches) {
+  box.onchange = async () => {
+    applyDependencies();
+    await update('settings', (s) => ({ ...s, [box.dataset.setting]: box.checked }));
+  };
+}
+
 render().catch((err) => { $('status').textContent = err.message; });
 loadBudget();
+loadSettings();
