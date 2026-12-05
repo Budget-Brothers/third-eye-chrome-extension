@@ -5,7 +5,7 @@
 //   3. Place order: same dialog, but for the whole order.
 // The service worker sends the budget, settings and goal match for each page.
 // The dialogs also get a nudge message from the backend and tell it which
-// button was pressed.
+// button was pressed. Once the nudge is in, the user can chat about it.
 (() => {
   const site = globalThis.BC_SITES?.find((s) => s.host.test(location.hostname));
   if (!site) return;
@@ -224,6 +224,8 @@
   let countdown = null;
   let returnFocusTo = null;
   let openNudge = null; // requestId for the open dialog's nudge
+  let openNudgeId = null; // the backend's id for it, once we have it
+  const CHAT_MAX_MESSAGES = 30; // backend limit per request
 
   // outcome is one of the backend's values: declined, proceeded or dismissed.
   function closeDialog(outcome = 'dismissed') {
@@ -232,15 +234,16 @@
     const host = document.getElementById(DIALOG_ID);
     if (!host) return;
     host.remove();
-    if (openNudge) send({ type: 'NUDGE_OUTCOME', requestId: openNudge, outcome });
+    if (openNudge) send({ type: 'NUDGE_OUTCOME', requestId: openNudge, nudgeId: openNudgeId, outcome });
     openNudge = null;
+    openNudgeId = null;
     returnFocusTo?.focus?.();
     returnFocusTo = null;
   }
 
   // Gets the nudge from the backend and puts it in `box` when it shows up.
   // The dialog doesn't wait for it.
-  function loadNudge(box, payload) {
+  function loadNudge(box, chatBox, payload) {
     const requestId = crypto.randomUUID();
     openNudge = requestId;
     box.className = 'nudge waiting';
@@ -252,11 +255,72 @@
         clearTimeout(giveUp);
         if (openNudge !== requestId) return; // dialog's already closed
         const nudge = res?.ok ? res.result : null;
+        if (nudge?.nudgeId) {
+          openNudgeId = nudge.nudgeId;
+          startChat(chatBox, nudge.nudgeId, requestId);
+        }
         if (!nudge?.show) { box.hidden = true; return; }
         box.className = 'nudge';
         box.hidden = false;
         box.replaceChildren(el('strong', { textContent: nudge.headline }), nudge.message);
       });
+  }
+
+  // Chat about the nudge. The backend doesn't store anything, so we keep the
+  // messages here and send all of them each time. They're gone when the dialog closes.
+  function startChat(chatBox, nudgeId, requestId) {
+    const messages = []; // { role: 'user' | 'assistant', content }
+    const thread = el('div', { className: 'thread', role: 'log', ariaLabel: 'Chat with Finance Bro' });
+    const input = el('input', { type: 'text', maxLength: 2000, placeholder: 'Ask Finance Bro about this…', autocomplete: 'off',
+      ariaLabel: 'Message Finance Bro' });
+    const sendBtn = el('button', { className: 'plain', textContent: 'Send' });
+    const note = el('p', { className: 'note', role: 'alert' });
+    const form = el('form', {}, input, sendBtn);
+
+    const bubble = (role, content) => {
+      const node = el('p', { className: `msg ${role}`, textContent: content });
+      thread.append(node);
+      thread.scrollTop = thread.scrollHeight;
+      return node;
+    };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const content = input.value.trim();
+      if (!content || input.disabled) return;
+      note.textContent = '';
+      messages.push({ role: 'user', content });
+      const mine = bubble('user', content);
+      const waiting = bubble('assistant pending', 'Typing…');
+      input.value = '';
+      input.disabled = sendBtn.disabled = true;
+
+      const res = await send({ type: 'NUDGE_CHAT', nudgeId, messages });
+      if (openNudge !== requestId) return; // dialog's already closed
+      waiting.remove();
+      input.disabled = sendBtn.disabled = false;
+
+      if (res?.ok && res.result?.reply) {
+        messages.push({ role: 'assistant', content: res.result.reply });
+        bubble('assistant', res.result.reply);
+      } else {
+        // Take the message back out so they can try again.
+        messages.pop();
+        mine.remove();
+        input.value = content;
+        note.textContent = "Couldn't get a reply. Try again in a bit.";
+      }
+      // Next send would be one more message, and the backend caps the list.
+      if (messages.length + 1 > CHAT_MAX_MESSAGES) {
+        input.disabled = sendBtn.disabled = true;
+        input.placeholder = "That's the limit for this chat.";
+      } else {
+        input.focus();
+      }
+    });
+
+    chatBox.replaceChildren(thread, form, note);
+    chatBox.hidden = false;
   }
 
   // lines: the paragraphs under the heading, each { text, muted }.
@@ -281,6 +345,19 @@
         .nudge { margin: 0 0 10px; padding: 10px 12px; border-radius: 8px; background: #f0f7f4; }
         .nudge strong { display: block; }
         .nudge.waiting { background: none; padding: 0; color: #5a6474; font-size: 13px; }
+        .chat { margin-top: 12px; }
+        .thread { max-height: 170px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+        .thread:not(:empty) { margin-bottom: 8px; }
+        .msg { margin: 0; padding: 7px 10px; border-radius: 10px; max-width: 88%; font-size: 13px; overflow-wrap: anywhere; }
+        .msg.user { align-self: flex-end; background: #edf2f7; }
+        .msg.assistant { align-self: flex-start; background: #f0f7f4; }
+        .msg.pending { color: #5a6474; }
+        .chat form { display: flex; gap: 6px; }
+        .chat input { flex: 1; min-width: 0; font: inherit; font-size: 13px; padding: 7px 10px; border: 1px solid #cbd5e0;
+          border-radius: 8px; color: #1a202c; background: #fff; }
+        .chat input:focus-visible { outline: 2px solid #16805c; outline-offset: 1px; }
+        .chat .note { margin: 6px 0 0; font-size: 12px; color: #c0392b; }
+        .chat .note:empty { display: none; }
         .cooloff { margin-top: 12px; font-weight: 600; }
         .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
       `,
@@ -293,12 +370,14 @@
     });
     const coolOffLine = coolOff > 0 ? el('p', { className: 'cooloff' }) : null;
     const nudgeBox = nudge ? el('p', { ariaLive: 'polite' }) : null;
+    const chatBox = nudge ? el('div', { className: 'chat', hidden: true }) : null;
 
     const card = el('div', { className: 'card', role: 'dialog', ariaModal: 'true', ariaLabel: heading },
       el('p', { className: 'eyebrow', textContent: eyebrow }),
       el('h2', { textContent: heading }),
       nudgeBox,
       ...lines.map((l) => el('p', { className: l.muted ? 'muted' : '', textContent: l.text })),
+      chatBox,
       coolOffLine,
       el('div', { className: 'actions' }, cancel, confirm));
 
@@ -321,12 +400,15 @@
       countdown = setInterval(tick, 1000);
     }
 
+    // Keep typing in the chat box away from Amazon's keyboard shortcuts.
+    for (const type of ['keypress', 'keyup']) card.addEventListener(type, (e) => e.stopPropagation());
+
     // Escape closes it. Tab stays inside the dialog.
     card.addEventListener('keydown', (e) => {
       e.stopPropagation();
       if (e.key === 'Escape') return closeDialog('dismissed');
       if (e.key !== 'Tab') return;
-      const stops = [cancel, confirm].filter((b) => !b.disabled);
+      const stops = [...card.querySelectorAll('button, input')].filter((n) => !n.disabled && !n.closest('[hidden]'));
       const i = stops.indexOf(root.activeElement);
       e.preventDefault();
       stops[(i + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
@@ -337,7 +419,7 @@
     root.append(style, backdrop);
     document.documentElement.append(host);
     cancel.focus();
-    if (nudge) loadNudge(nudgeBox, nudge);
+    if (nudge) loadNudge(nudgeBox, chatBox, nudge);
   }
 
   function showAddDialog(trigger, confirmLabel, onConfirm) {

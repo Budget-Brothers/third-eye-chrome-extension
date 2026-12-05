@@ -25,7 +25,7 @@ export class ApiError extends Error {
   }
 }
 
-async function send(path, { method = 'GET', body, token } = {}) {
+async function send(path, { method = 'GET', body, token, timeoutMs = ATTEMPT_TIMEOUT_MS } = {}) {
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -36,7 +36,7 @@ async function send(path, { method = 'GET', body, token } = {}) {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (err) {
     throw new ApiError(0, `Backend unreachable: ${err?.message ?? err}`);
@@ -90,14 +90,14 @@ export function ensureUser() {
  * Authenticated request. `path` includes the version prefix, e.g. '/v1/settings'.
  * Returns parsed JSON (null for 204) or throws ApiError.
  */
-export async function request(path, { method = 'GET', body } = {}) {
+export async function request(path, { method = 'GET', body, timeoutMs } = {}) {
   const { apiToken } = await ensureUser();
   try {
-    return await send(path, { method, body, token: apiToken });
+    return await send(path, { method, body, token: apiToken, timeoutMs });
   } catch (err) {
     if (err.status !== 0) throw err;
     await wake(); // probably asleep: wake it, then try once more
-    return send(path, { method, body, token: apiToken });
+    return send(path, { method, body, token: apiToken, timeoutMs });
   }
 }
 

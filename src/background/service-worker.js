@@ -137,21 +137,35 @@ async function fetchNudge(m) {
   return nudge;
 }
 
-// Returns { show, headline, message }, or null if the call failed.
+// Returns { nudgeId, show, headline, message }, or null if the call failed.
 async function requestNudge(m) {
   const pending = fetchNudge(m).catch((err) => { warn('nudge')(err); return null; });
   pendingNudges.set(m.requestId, pending);
   const nudge = await pending;
-  return nudge && { show: nudge.show, headline: nudge.headline, message: nudge.message };
+  return nudge && { nudgeId: nudge.nudge_id, show: nudge.show, headline: nudge.headline, message: nudge.message };
+}
+
+// Chat about a nudge. The backend saves nothing, so the page sends the whole
+// thread every time. The LLM gets 25 seconds on the server, so wait a bit longer
+// than that but stay under the 30 seconds Chrome gives a service worker.
+async function nudgeChat({ nudgeId, messages }) {
+  const res = await request(`/v1/nudges/${encodeURIComponent(nudgeId)}/chat`, {
+    method: 'POST',
+    body: { messages },
+    timeoutMs: 28000,
+  });
+  return { reply: res.reply };
 }
 
 const postOutcome = (nudgeId, outcome) =>
   request(`/v1/nudges/${nudgeId}/outcome`, { method: 'POST', body: { outcome } });
 
-async function reportOutcome({ requestId, outcome }) {
-  const nudge = await pendingNudges.get(requestId);
+// The page sends nudgeId if it already has it. That matters when the worker
+// went to sleep while they were chatting and forgot pendingNudges.
+async function reportOutcome({ requestId, nudgeId, outcome }) {
+  const id = nudgeId ?? (await pendingNudges.get(requestId))?.nudge_id;
   pendingNudges.delete(requestId);
-  if (nudge) await postOutcome(nudge.nudge_id, outcome).catch(warn('nudge outcome'));
+  if (id) await postOutcome(id, outcome).catch(warn('nudge outcome'));
 }
 
 async function handlePurchaseCompleted({ site, siteName, total }) {
@@ -178,6 +192,7 @@ const handlers = {
   FLAG_ITEM: (m) => flagItem(m),
   NUDGE: (m) => requestNudge(m),
   NUDGE_OUTCOME: (m) => reportOutcome(m),
+  NUDGE_CHAT: (m) => nudgeChat(m),
   GET_SUMMARY: () => getSummary(),
   ADD_TRANSACTION: (m) => addTransaction(m.transaction),
   CHAT: async (m) => ({ text: await chat(m.question, { summary: await getSummary() }) }),

@@ -41,6 +41,7 @@ What goes to the backend:
 - The budget. Whenever it's saved in the Budget tab it's sent to `PUT /v1/settings`, along with your time zone.
 - Purchases. Anything added in the popup or picked up at checkout is sent to `POST /v1/purchases`.
 - Nudges. When the add to cart or checkout dialog opens, the extension asks `/v1/nudges/product` or `/v1/nudges` for a message and shows it in the dialog. The product name, price and page address go with the request.
+- Chat. Anything you type under a nudge goes to `/v1/nudges/{id}/chat`, along with the rest of that conversation. The backend doesn't keep it.
 - Outcomes. The button you press is reported to `/v1/nudges/{id}/outcome`. Never mind is declined, Add to cart or Place order is proceeded, closing it is dismissed, and a finished order is purchased.
 
 The browser's copy of the budget and purchases is still the one the banner and dialogs read from. The goal text never leaves the browser.
@@ -72,6 +73,8 @@ The API has five groups of endpoints:
 
 **AI nudge.** Each dialog opens right away with numbers from the browser. The backend's message shows up in a green box a moment later. If the server is asleep or has nothing to say, the box just doesn't appear. The backend can't do nudges for a daily budget, so they're skipped then.
 
+**Chat.** Once the nudge is in, a box under it lets you ask Finance Bro about the purchase. Replies come from the backend's AI and use the same numbers the nudge did. The conversation is kept in the dialog and is gone when it closes. It stops at 30 messages.
+
 **Cool-off timers.** If a timer is on, the confirm button stays locked for 10 seconds and counts down.
 
 **Goal matching.** It's keyword based. Words like "gadgets", "clothes" or "novelty" map to shop categories, which are checked against the product title and Amazon's breadcrumb. Any other word you write is looked for in the title. The Budget tab shows which categories it picked up.
@@ -90,5 +93,5 @@ The API has five groups of endpoints:
 - The banner and dialogs have only been tested on mock pages, not on real Amazon.
 - Goal matching should move to the backend's AI once there's an endpoint for it.
 - Refunds and the extension's own Gmail imports aren't sent to the backend. Gmail should move to the backend's own sign-in.
-- The popup question box still doesn't use the backend. It needs a chat endpoint first.
+- The popup question box still doesn't use the backend. The chat endpoint only works as a reply to a nudge, so there's nothing for the popup to call yet.
 - The Gmail code in the extension needs its own OAuth client id in `manifest.json`. It won't be needed if Gmail goes through the backend.
