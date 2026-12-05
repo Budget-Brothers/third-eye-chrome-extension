@@ -10,10 +10,11 @@
   const site = globalThis.BC_SITES?.find((s) => s.host.test(location.hostname));
   if (!site) return;
 
-  let lastUrl = '';
+  let pageKey = ''; // which page we last set up for, see keyOf
   let pageType = 'browse';
   let context = null; // title, price and cart total read off the page
   let state = null; // what the worker sent back for this page. null until it does
+  let pending = null; // the request for it, while we're still waiting
   let visit = 0; // goes up on every page change so we can ignore old replies
   let bannerDismissed = false; // resets on a full page load
   let replaying = false; // true while we re-click the button after they confirm
@@ -59,19 +60,32 @@
   }
 
   // ---- Page changes -----------------------------------------------------
-  async function onPage() {
+  async function onPage(isRetry = false) {
     const thisVisit = ++visit;
     removeBanner();
     closeDialog();
     state = null;
+    pending = null;
     pageType = site.pageType(new URL(location.href));
 
     if (pageType === 'confirmation') return onConfirmation();
     if (pageType === 'browse') return; // casual browsing: stay silent
 
     context = readContext();
-    const res = await send({ type: 'PAGE_CONTEXT', context });
-    if (thisVisit !== visit || !res?.ok) return;
+    // Sometimes the title or price isn't on the page yet. Look once more in a bit.
+    if (pageType === 'product' && !isRetry && (!context.title || !context.price)) {
+      setTimeout(() => {
+        if (thisVisit !== visit || document.getElementById(DIALOG_ID)) return;
+        const again = readContext();
+        if (again.title !== context.title || again.price !== context.price) onPage(true);
+      }, 1500);
+    }
+
+    pending = send({ type: 'PAGE_CONTEXT', context });
+    const res = await pending;
+    if (thisVisit !== visit) return;
+    pending = null;
+    if (!res?.ok) return;
     state = res.result;
     if (pageType === 'product' && state.interruptShopping && !bannerDismissed) showBanner();
   }
@@ -83,13 +97,21 @@
     send({ type: 'PURCHASE_COMPLETED', site: site.id, siteName: site.name });
   }
 
-  // Amazon sometimes changes the URL without reloading, so check every second.
-  setInterval(() => {
-    if (location.href !== lastUrl) {
-      lastUrl = location.href;
-      setTimeout(onPage, 800); // let the new page render
-    }
-  }, 1000);
+  // Same product or same path means same page. Amazon adds things like ?th=1 to
+  // the URL after loading, and that shouldn't reset anything.
+  function keyOf(url) {
+    const type = site.pageType(url);
+    return `${type}:${(type === 'product' && site.productId(url)) || url.pathname}`;
+  }
+
+  function checkPage(delay) {
+    const key = keyOf(new URL(location.href));
+    if (key === pageKey) return;
+    pageKey = key;
+    if (delay) setTimeout(onPage, delay); // let the new page render
+    else onPage();
+  }
+
 
   // ---- Holding clicks ---------------------------------------------------
   // Returns 'add' for Add to cart / Buy now, 'order' for Place order, null for anything else.
@@ -110,28 +132,42 @@
   document.addEventListener(
     'click',
     (e) => {
-      if (replaying || !state) return;
+      if (replaying) return;
       const kind = clickKind(e.target);
-      if (kind === 'add') {
-        if (pageType !== 'product' || !state.interruptShopping || !state.match.matched) return;
-      } else if (kind === 'order') {
-        if (pageType !== 'checkout' || !state.interruptCheckout) return;
-      } else {
-        return;
-      }
+      if (kind === 'add' ? pageType !== 'product' : kind === 'order' ? pageType !== 'checkout' : true) return;
+
+      // Should this click get a dialog? Only answerable once state is in.
+      const wanted = () => !!state &&
+        (kind === 'add' ? state.interruptShopping && state.match.matched : state.interruptCheckout);
+      if (state ? !wanted() : !pending) return;
 
       // Stop the click here. If they confirm we click the same button again.
       e.preventDefault();
       e.stopImmediatePropagation();
       const target = e.target;
       const label = /buy now/i.test(target.value || target.closest('.a-button')?.textContent || '') ? 'Buy now' : null;
-      const proceed = () => {
-        if (kind === 'add') send({ type: 'FLAG_ITEM', title: context.title, price: context.price });
+      const replay = () => {
         replaying = true;
         try { target.click(); } finally { replaying = false; }
       };
-      if (kind === 'add') showAddDialog(target, label ?? 'Add to cart', proceed);
-      else showOrderDialog(target, proceed);
+      const proceed = () => {
+        if (kind === 'add') send({ type: 'FLAG_ITEM', title: context.title, price: context.price });
+        replay();
+      };
+      const open = () => {
+        if (kind === 'add') showAddDialog(target, label ?? 'Add to cart', proceed);
+        else showOrderDialog(target, proceed);
+      };
+      if (state) return open();
+
+      // They clicked before the worker answered. Hold the click until it does,
+      // then either ask or let it through.
+      const thisVisit = visit;
+      pending.then(() => setTimeout(() => {
+        if (thisVisit !== visit) return;
+        if (wanted()) open();
+        else replay();
+      }, 0));
     },
     true // capture, so this runs before Amazon's own click handlers
   );
@@ -490,4 +526,11 @@
       nudge: state.aiNudges && total ? { kind: 'checkout', total } : null,
     });
   }
+
+  // ---- Start ---------------------------------------------------------------
+  // This has to stay at the bottom, after everything above is defined.
+  // Set up right away so a quick click on Add to cart still gets caught. Then
+  // check every second, because Amazon sometimes changes pages without reloading.
+  checkPage(0);
+  setInterval(() => checkPage(800), 1000);
 })();
