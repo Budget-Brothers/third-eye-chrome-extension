@@ -22,6 +22,7 @@ There's no build step. It's plain JavaScript, so what's in the folder is what Ch
 - `src/lib/api.js` talks to the backend.
 - `src/lib/sync.js` pushes the budget and purchases to the backend.
 - `src/lib/budget.js` handles purchases, balances and duplicates.
+- `src/lib/trends.js` works out what was spent and skipped for the Trends tab.
 - `src/lib/goals.js` reads your goal text and checks if a product falls under it.
 - `src/lib/ai.js` answers questions in the popup.
 - `src/lib/priceHistory.js` logs prices and rates the current one.
@@ -74,6 +75,8 @@ The API has five groups of endpoints:
 **AI nudge.** Each dialog opens right away with numbers from the browser. The backend's message shows up in a green box a moment later. If the server is asleep or has nothing to say, the box just doesn't appear. The backend can't do nudges for a daily budget, so they're skipped then.
 
 **Chat.** Once the nudge is in, a box under it lets you ask Finance Bro about the purchase. Replies come from the backend's AI and use the same numbers the nudge did. The conversation is kept in the dialog and is gone when it closes. It stops at 30 messages.
+
+**Trends.** The popup's Trends tab shows what you've spent and the value of what you skipped since the budget last reset, plus a bar for each of the last 7 days. An item counts as skipped when you press Never mind on the add to cart dialog. If you add it later, it comes back off the list. Skipped value is just what the items cost. It isn't money moved anywhere.
 
 **Cool-off timers.** If a timer is on, the confirm button stays locked for 10 seconds and counts down.
 

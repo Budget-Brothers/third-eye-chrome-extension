@@ -35,6 +35,26 @@
     nav button[aria-selected=true] { color: var(--ink); border-bottom-color: var(--brand); font-weight: 600; }
     [role=tabpanel][hidden] { display: none; }
 
+    /* Trends tab */
+    .stats { display: flex; gap: 16px; margin: 12px 0 4px; }
+    .stats > div { flex: 1; }
+    .stats .big { font-variant-numeric: tabular-nums; }
+    .chart { display: flex; align-items: flex-end; gap: 6px; height: 120px; margin: 10px 0 0; }
+    .chart .day { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+    .chart .value { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; margin-bottom: 3px; }
+    .chart .col { width: 100%; max-width: 30px; background: #8fc7b1; border-radius: 4px 4px 0 0; min-height: 2px; }
+    .chart .day.today .col { background: var(--brand); }
+    .chart .day:hover .col { filter: brightness(.92); }
+    .days { display: flex; gap: 6px; border-top: 1px solid var(--line); padding-top: 4px; }
+    .days span { flex: 1; text-align: center; font-size: 11px; color: var(--muted); }
+    .days .today { color: var(--ink); font-weight: 600; }
+    .total { display: flex; justify-content: space-between; padding: 10px 0; margin-top: 10px;
+      border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .total strong { font-variant-numeric: tabular-nums; }
+    .skip { margin: 10px 0 0; }
+    .skip strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
     /* Budget tab */
     form.stack { display: block; }
     .field { display: block; font-weight: 600; margin: 14px 0 4px; }
@@ -79,6 +99,7 @@
 
   <nav role="tablist">
     <button role="tab" id="tab-home" aria-controls="panel-home" aria-selected="true">Home</button>
+    <button role="tab" id="tab-trends" aria-controls="panel-trends" aria-selected="false">Trends</button>
     <button role="tab" id="tab-budget" aria-controls="panel-budget" aria-selected="false">Budget</button>
     <button role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false">Settings</button>
   </nav>
@@ -113,6 +134,22 @@
   </footer>
   <p class="muted" id="status"></p>
   </div>
+
+  <section role="tabpanel" id="panel-trends" aria-labelledby="tab-trends" hidden>
+    <div class="stats">
+      <div><div class="muted" id="spentLabel">Spent</div><div class="big" id="spentValue"></div></div>
+      <div><div class="muted">Skipped item value</div><div class="big" id="skippedValue"></div></div>
+    </div>
+
+    <h2>Last 7 days</h2>
+    <div class="chart" id="chart" aria-hidden="true"></div>
+    <div class="days" id="chartDays" aria-hidden="true"></div>
+    <p class="sr-only" id="chartText"></p>
+    <div class="total"><span>Last 7 days</span><strong id="last7"></strong></div>
+
+    <div id="skippedList"></div>
+    <p class="muted" style="margin-top:12px">Skipped value is what those items cost. It isn't money moved into savings.</p>
+  </section>
 
   <form role="tabpanel" id="panel-budget" aria-labelledby="tab-budget" class="stack" novalidate hidden>
     <label class="field" for="goalTitle">Budget goal</label>

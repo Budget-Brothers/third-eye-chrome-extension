@@ -110,7 +110,50 @@ function showTab(name) {
     $(tab.getAttribute('aria-controls')).hidden = !selected;
   }
 }
-for (const tab of document.querySelectorAll('[role=tab]')) tab.onclick = () => showTab(tab.id.slice(4));
+for (const tab of document.querySelectorAll('[role=tab]')) {
+  tab.onclick = () => {
+    showTab(tab.id.slice(4));
+    if (tab.id === 'tab-trends') renderTrends(); // numbers may have changed since the popup opened
+  };
+}
+
+// ---- Trends tab ---------------------------------------------------------
+const whole = (n) => `$${Math.round(n).toLocaleString()}`;
+
+async function renderTrends() {
+  const t = await call('GET_TRENDS');
+  $('spentLabel').textContent = `Spent ${t.period}`;
+  $('spentValue').textContent = whole(t.spent);
+  $('skippedValue').textContent = whole(t.skipped);
+
+  // One bar per day, tallest day fills the chart. Days with no spending get a thin stub.
+  const max = Math.max(...t.days.map((d) => d.amount), 1);
+  $('chart').replaceChildren(...t.days.map((d) => {
+    const col = el('div', { className: 'col' });
+    col.style.height = d.amount > 0 ? `${Math.max(4, (d.amount / max) * 78)}%` : '2px';
+    return el('div', { className: d.isToday ? 'day today' : 'day', title: `${d.label}: ${money(d.amount)}` },
+      d.amount > 0 ? el('span', { className: 'value', textContent: whole(d.amount) }) : '',
+      col);
+  }));
+  $('chartDays').replaceChildren(
+    ...t.days.map((d) => el('span', { className: d.isToday ? 'today' : '', textContent: d.isToday ? 'Today' : d.label })));
+  $('chartText').textContent =
+    `Spending for the last 7 days: ${t.days.map((d) => `${d.label} ${money(d.amount)}`).join(', ')}.`;
+  $('last7').textContent = whole(t.last7Total);
+
+  $('skippedList').replaceChildren(
+    ...(t.skippedItems.length
+      ? [
+          ...t.skippedItems.map((s) =>
+            el('p', { className: 'skip' },
+              el('strong', { textContent: `${s.title} set aside`, title: s.title }),
+              el('span', { className: 'muted', textContent: `${money(s.price)} · not added to spending` }))),
+          ...(t.skippedCount > t.skippedItems.length
+            ? [el('p', { className: 'muted', textContent: `And ${t.skippedCount - t.skippedItems.length} more ${t.period}.` })]
+            : []),
+        ]
+      : [el('p', { className: 'muted skip', textContent: `Nothing skipped ${t.period}. Items you say "Never mind" to show up here.` })]));
+}
 
 // ---- Budget tab ---------------------------------------------------------
 // Whole dollars only: digits, optional commas, nothing else. Returns null if invalid.

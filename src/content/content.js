@@ -151,7 +151,7 @@
         try { target.click(); } finally { replaying = false; }
       };
       const proceed = () => {
-        if (kind === 'add') send({ type: 'FLAG_ITEM', title: context.title, price: context.price });
+        if (kind === 'add') send({ type: 'FLAG_ITEM', title: context.title, price: context.price, productKey: context.productKey });
         replay();
       };
       const open = () => {
@@ -362,7 +362,7 @@
   // lines: the paragraphs under the heading, each { text, muted }.
   // coolOff: seconds before the confirm button unlocks. 0 means no timer.
   // nudge: what to send the backend for its message. null skips it.
-  function showDialog({ eyebrow, heading, lines, cancelLabel, confirmLabel, coolOff, onConfirm, trigger, nudge }) {
+  function showDialog({ eyebrow, heading, lines, cancelLabel, confirmLabel, coolOff, onConfirm, onCancel, trigger, nudge }) {
     closeDialog();
     returnFocusTo = trigger;
 
@@ -399,7 +399,7 @@
       `,
     });
 
-    const cancel = el('button', { className: 'plain', textContent: cancelLabel, onclick: () => closeDialog('declined') });
+    const cancel = el('button', { className: 'plain', textContent: cancelLabel, onclick: () => { closeDialog('declined'); onCancel?.(); } });
     const confirm = el('button', {
       textContent: confirmLabel,
       onclick: () => { closeDialog('proceeded'); onConfirm(); },
@@ -488,6 +488,8 @@
       onConfirm,
       trigger,
       nudge: state.aiNudges && context.title && price ? { kind: 'product', title: context.title, price } : null,
+      // Never mind counts as a skip on the Trends tab.
+      onCancel: () => send({ type: 'SKIP_ITEM', productKey: context.productKey, title: context.title, price }),
     });
   }
 

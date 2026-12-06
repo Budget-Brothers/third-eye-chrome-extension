@@ -8,6 +8,7 @@ import { chat } from '../lib/ai.js';
 import * as gmail from '../lib/gmail.js';
 import { connectionStatus, request, wake } from '../lib/api.js';
 import { syncBudget, syncPurchases } from '../lib/sync.js';
+import { addSkip, removeSkip, getTrends } from '../lib/trends.js';
 
 const GMAIL_ALARM = 'gmail-sync';
 
@@ -99,8 +100,9 @@ async function handlePageContext(ctx) {
   };
 }
 
-async function flagItem({ title, price }) {
+async function flagItem({ title, price, productKey }) {
   if (!title) return;
+  await removeSkip({ productKey, title }); // they added it, so it's no longer skipped
   const flagged = (await chrome.storage.session.get(FLAGGED_KEY))[FLAGGED_KEY] ?? [];
   if (flagged.some((item) => item.title === title)) return;
   await chrome.storage.session.set({ [FLAGGED_KEY]: [...flagged, { title, price: price ?? null }].slice(-20) });
@@ -190,6 +192,8 @@ const handlers = {
   PAGE_CONTEXT: (m) => handlePageContext(m.context),
   PURCHASE_COMPLETED: (m) => handlePurchaseCompleted(m),
   FLAG_ITEM: (m) => flagItem(m),
+  SKIP_ITEM: (m) => addSkip(m),
+  GET_TRENDS: () => getTrends(),
   NUDGE: (m) => requestNudge(m),
   NUDGE_OUTCOME: (m) => reportOutcome(m),
   NUDGE_CHAT: (m) => nudgeChat(m),

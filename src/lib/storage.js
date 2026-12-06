@@ -26,6 +26,7 @@ export const DEFAULTS = {
   },
   priceHistory: {}, // { [productKey]: { title, points: [{ t, p }] } }
   gmail: { connected: false, lastSync: 0, seenIds: [] },
+  skips: [], // items they said Never mind to: { key, title, price, date }. See lib/trends.js
   // What's already been sent to the backend. See lib/sync.js.
   backendSync: { budget: '', purchaseIds: [] },
 };
